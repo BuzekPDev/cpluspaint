@@ -2,7 +2,7 @@
 #define ACTION_H
 
 #include <vector>
-#include "../helpers.hpp"
+#include "../helpers.h"
 
 typedef struct {
     std::vector<Pixel> data;
