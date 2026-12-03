@@ -4,7 +4,7 @@ build:
 	@cmake --build build
 
 run:
-	@cd build && ./program
+	@cd build && ./program && cd ../
 	@printf "\n"
 
 clear:
