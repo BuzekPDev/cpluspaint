@@ -9,4 +9,15 @@ typedef struct {
     Action *action;
 } State;
 
+class Program {
+    private:
+
+    public:
+        Program();
+        bool is_running;
+
+        void start();
+        void stop();
+};
+
 #endif
