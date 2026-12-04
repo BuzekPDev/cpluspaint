@@ -16,6 +16,6 @@ typedef struct {
   uint8_t alpha;
 } RGBA;
 
-typedef struct std::vector<RGBA> FrameBuffer;
+using FrameBuffer = std::vector<RGBA>;
 
 #endif

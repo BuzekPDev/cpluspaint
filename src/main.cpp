@@ -1,19 +1,19 @@
-#include "graphics/rect.hpp"
+#include "actions/action.h"
+#include "actions/action-stack.h"
 #include "graphics/renderer.hpp"
+#include "helpers.h"
 #include "input/input.h"
 #include "state/state.h"
+#include "canvas/canvas.h"
 #include <SDL2/SDL.h>
 #include <SDL2/SDL_events.h>
+#include <SDL2/SDL_pixels.h>
+#include <SDL2/SDL_rect.h>
 #include <SDL2/SDL_render.h>
 #include <SDL2/SDL_video.h>
 #include <cstdio>
 #include <iostream>
-#include <vector>
 
-struct Pos {
-    int x;
-    int y;
-};
 
 void DrawThickLine(SDL_Renderer *renderer, float x1, float y1, float x2,
                    float y2, float thickness, SDL_Color color) {
@@ -108,19 +108,36 @@ int main() {
   // SDL_Rect filledBox = {150, 150, 200, 150};
   // SDL_Rect outlineBox = {450, 150, 200, 150};
 
-  Rect *filled_box = new Rect(renderer, 150, 150, 200, 150);
-  Rect *outline_box = new Rect(renderer, 450, 150, 200, 150);
-  std::vector<Pixel> vec;
+  // Rect *filled_box = new Rect(renderer, 150, 150, 200, 150);
+  // Rect *outline_box = new Rect(renderer, 450, 150, 200, 150);
+  // std::vector<Pixel> vec;
+  ActionStack *actions = new ActionStack();
+  // Canvas *canvas = new Canvas(800, 600, actions);
 
+  Canvas *canvas = new Canvas(800, 600, actions);
   // Event loop to keep the window open until closed
-  bool running = true;
-  bool is_pressed = false;
   State state = {
       .is_running = true,
       .is_pressed = false,
   };
 
-  Input *input = new Input(&state, &vec);
+  Input *input = new Input(&state, actions, canvas);
+
+  SDL_Texture *texture = SDL_CreateTexture(
+      renderer,
+      SDL_PIXELFORMAT_RGBA32,
+      SDL_TEXTUREACCESS_STREAMING,
+      800,
+      600
+  );
+
+  Layer *layer = canvas->get_active_layer();//compose();
+
+  // if (layer != NULL) {
+  //     printf("Not null, size: %ld", layer->buffer().capacity());
+  // } else {
+  //     printf("its null");
+  // }
 
   while (state.is_running) {
     input->poll();
@@ -129,21 +146,37 @@ int main() {
     SDL_SetRenderDrawColor(renderer, 30, 30, 35, 255);
     SDL_RenderClear(renderer);
 
-    filled_box->fill(220, 60, 60);
-    filled_box->border(60, 220, 100);
-    // Draw a white diagonal line across the bottom
-    // SDL_SetRenderDrawColor(renderer, 255, 255, 255, 255);
-    // SDL_RenderDrawLine(renderer, 150, 450, 650, 450);
+    // // filled_box->fill(220, 60, 60);
+    // // filled_box->border(60, 220, 100);
+    // // Draw a white diagonal line across the bottom
+    // // SDL_SetRenderDrawColor(renderer, 255, 255, 255, 255);
+    // // SDL_RenderDrawLine(renderer, 150, 450, 650, 450);
 
     DrawThickLine(renderer, 150, 450, 600, 250, 5.5, {255, 255, 255, 255});
     DrawThickRect(renderer, {150, 350, 600, 250}, 5.5, {255, 255, 255, 255});
 
     SDL_SetRenderDrawColor(renderer, 255, 0, 0, 255);
 
-    for (int i = 0; i < vec.size(); i++) {
-        Pixel px = vec.at(i);
-        SDL_RenderDrawPoint(renderer, px.x, px.y);
-    }
+    FrameBuffer buffer = canvas->compose();
+
+
+    SDL_UpdateTexture(
+        texture,
+        nullptr,
+        buffer.data(),
+        800*4
+    );
+
+    SDL_RenderCopy(renderer, texture, NULL, NULL);
+    // for (int i = 0; i < act_vec->size(); i++) {
+    //   Action action = act_vec->at(i);
+
+
+    //   for (int j = 0; j < canvas->compose().size(); j++) {
+    //     Pixel px = action.data.at(j);
+    //     SDL_RenderDrawPoint(renderer, px.x, px.y);
+    //   }
+    // }
 
     // Present everything drawn to the screen
     SDL_RenderPresent(renderer);

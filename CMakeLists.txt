@@ -9,6 +9,9 @@ add_executable(program
   src/graphics/renderer.cpp
   src/graphics/rect.cpp
   src/input/input.cpp
+  src/actions/action.cpp
+  src/canvas/canvas.cpp
+  src/canvas/layer.cpp
 )
 
 target_link_libraries(program PRIVATE SDL2::SDL2)
