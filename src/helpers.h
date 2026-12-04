@@ -2,6 +2,8 @@
 #define HELPERS_H
 
 #include <cstdint>
+#include <vector>
+
 typedef struct {
   int x;
   int y;
@@ -13,5 +15,7 @@ typedef struct {
   uint8_t blue;
   uint8_t alpha;
 } RGBA;
+
+typedef struct std::vector<RGBA> FrameBuffer;
 
 #endif
