@@ -1,16 +1,13 @@
 #include "input.h"
 #include "../actions/action.h"
 #include "../canvas/canvas.h"
+#include "../tools/tool.h"
 #include <SDL2/SDL_events.h>
 #include <SDL2/SDL_keycode.h>
 #include <cstdio>
-#include <memory>
 
-Input::Input(State *state, ActionStack *actions, Canvas *canvas) {
-  this->state = state;
-  this->actions = actions;
-  this->canvas = canvas;
-};
+Input::Input(State *state, Canvas *canvas, Toolbelt *toolbelt)
+    : state(state), canvas(canvas), toolbelt(toolbelt) {};
 
 void Input::poll() {
   SDL_Event event;
@@ -26,16 +23,15 @@ void Input::poll() {
         int x = event.motion.x;
         int y = event.motion.y;
 
-        std::unique_ptr<Action> *pending = this->actions->get_pending();
+        Tool *tool = toolbelt->get_active_tool();
 
-        if (pending != NULL) {
-          Action *action = pending->get();
+        tool->update(x, y);
 
-          if (action != NULL) {
+        if (auto *stateful_tool = dynamic_cast<StatefulTool *>(tool)) {
+          auto *pending_action = stateful_tool->get_state();
 
-              if (auto *draw_action = dynamic_cast<DrawAction*>(pending->get())) {
-                  draw_action->data.push_back({x, y});
-              }
+          if (DrawAction *draw_action = dynamic_cast<DrawAction *>(pending_action)) {
+            draw_action->stage(*this->canvas);
           }
         }
       }
@@ -44,7 +40,10 @@ void Input::poll() {
     case SDL_MOUSEBUTTONDOWN: {
       if (event.button.button == SDL_BUTTON_LEFT) {
         state->is_pressed = true;
-        actions->begin();
+
+        int x = event.motion.x;
+        int y = event.motion.y;
+        this->toolbelt->get_active_tool()->begin(x, y);
       }
 
       break;
@@ -53,31 +52,29 @@ void Input::poll() {
       if (event.button.button == SDL_BUTTON_LEFT) {
         this->state->is_pressed = false;
 
-        std::unique_ptr<Action> *pending = this->actions->get_pending();
+        int x = event.motion.x;
+        int y = event.motion.y;
+        Action *action = this->toolbelt->get_active_tool()->finish(x, y);
 
-        if (pending != NULL) {
-          Action *action = pending->get();
-
-          if (action != NULL) {
-              if (auto *draw_action = dynamic_cast<DrawAction*>(pending->get())) {
-                  draw_action->execute(*this->canvas);
-              }
-          }
+        if (action != nullptr) {
+          this->canvas->get_actions()->push(action);
+          this->canvas->get_preview_buffer().clear();
         }
 
-        actions->end();
       }
 
       break;
     }
     case SDL_KEYDOWN: {
-        switch (event.key.keysym.sym) {
-        case SDLK_z:
-            if (event.key.keysym.mod & KMOD_CTRL) {
-                actions->undo(*this->canvas);
-            }
-            break;
+      switch (event.key.keysym.sym) {
+      case SDLK_z:
+        if (event.key.keysym.mod & KMOD_CTRL) {
+          this->canvas->get_actions()->undo();
         }
+        break;
+      }
+
+      break;
     }
     case SDL_MOUSEWHEEL: {
       break;
