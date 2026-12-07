@@ -1,7 +1,9 @@
 #include "canvas.h"
 #include "layer.h"
 #include <cstdio>
+#include <cstdlib>
 #include <utility>
+#include <vector>
 
 Canvas::Canvas(int width, int height)
     : width(width), height(height) {
@@ -50,7 +52,9 @@ Layer &Canvas::get_preview_buffer() {
  *
  * Compose all the layers into a single FrameBuffer
  */
-FrameBuffer Canvas::compose() { return this->layers.front().buffer(); }
+FrameBuffer Canvas::compose() {
+    return this->get_active_layer()->buffer();
+}
 
 /**
  * Add a layer #documentation

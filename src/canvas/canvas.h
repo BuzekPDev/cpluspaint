@@ -15,7 +15,7 @@ class Canvas {
          *   - always rendered right above the currently selected layer
          *   - cannot be selected and removed
          *
-         * more layers may be reserved in the future
+         * more layers may be reserved in the future. Or not.
          */
         std::vector<Layer> layers;
         int cursor = 1;
