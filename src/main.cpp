@@ -1,10 +1,11 @@
 #include "actions/action.h"
-#include "actions/action-stack.h"
 #include "graphics/renderer.hpp"
 #include "helpers.h"
 #include "input/input.h"
 #include "state/state.h"
 #include "canvas/canvas.h"
+#include "tools/default-tools.h"
+#include "tools/tool.h"
 #include <SDL2/SDL.h>
 #include <SDL2/SDL_events.h>
 #include <SDL2/SDL_pixels.h>
@@ -111,17 +112,22 @@ int main() {
   // Rect *filled_box = new Rect(renderer, 150, 150, 200, 150);
   // Rect *outline_box = new Rect(renderer, 450, 150, 200, 150);
   // std::vector<Pixel> vec;
-  ActionStack *actions = new ActionStack();
   // Canvas *canvas = new Canvas(800, 600, actions);
 
-  Canvas *canvas = new Canvas(800, 600, actions);
+  Toolbelt *toolbelt = new Toolbelt();
+
+  BrushTool *brush_tool = new BrushTool();
+  toolbelt->register_tool(brush_tool);
+  toolbelt->set_active_tool(0);
+
+  Canvas *canvas = new Canvas(800, 600);
   // Event loop to keep the window open until closed
   State state = {
       .is_running = true,
       .is_pressed = false,
   };
 
-  Input *input = new Input(&state, actions, canvas);
+  Input *input = new Input(&state, canvas, toolbelt);
 
   SDL_Texture *texture = SDL_CreateTexture(
       renderer,
@@ -183,6 +189,10 @@ int main() {
 
     SDL_Delay(16); // ~60 FPS cap to avoid 100% CPU usage
   }
+
+  delete toolbelt;
+  delete canvas;
+  delete input;
 
   SDL_DestroyWindow(window);
   SDL_Quit();
