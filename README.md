@@ -26,6 +26,9 @@ run the binary
 make run
 ```
 
-hashtag awesome
-hashtag engineering
-hashtag systems engineer
+
+### Architecture
+
+**NOTE**: early development; design and implementation are not fully on-par yet
+
+TBA
