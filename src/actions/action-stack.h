@@ -6,19 +6,20 @@
 
 class ActionStack {
 private:
-  std::unique_ptr<Action> *pending = NULL;
+  Canvas &canvas;
   std::vector<std::unique_ptr<Action>> actions;
   int cursor = -1;
 
 public:
-  ActionStack();
+  ActionStack(Canvas &canvas);
 
-  bool begin();
-  bool end();
-  std::unique_ptr<Action> *get_pending();
+  bool push(Action *action);
+  bool pop(Action *action);
+
   std::vector<std::unique_ptr<Action>> *all();
+  Action *get();
 
-  bool undo(Canvas &canvas);
+  bool undo();
   bool redo();
 };
 
