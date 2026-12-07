@@ -1,65 +1,36 @@
 #include "action.h"
 #include "../canvas/canvas.h"
 #include "action-stack.h"
-#include <exception>
+#include <cstdio>
 #include <memory>
 #include <vector>
 
-ActionStack::ActionStack() {}
+ActionStack::ActionStack(Canvas &canvas) : canvas(canvas) {}
 
-bool ActionStack::begin() {
-  auto action = std::make_unique<DrawAction>();
+bool ActionStack::push(Action *action) {
+  action->execute(this->canvas);
+  std::unique_ptr<Action> action_ptr(action);
 
-  // already has a pending (active) event
-  if (this->pending != NULL) {
-    return false;
+  if (this->cursor < this->max) {
+    this->actions.resize(this->cursor + 1);
   }
 
-  try {
-    /**
-     * Erase anything in front of the cursor if the cursor isnt at the end
-     * Keeps the stack intact for redo if no new actions are performed after
-     * undo'ing
-     */
-    if (this->cursor + 1 < this->actions.size()) {
-      this->actions.erase(this->actions.begin() + this->cursor + 1,
-                          this->actions.end());
-    }
-
-    this->actions.emplace_back(std::move(action));
-
-    /*
-     * Assign a reference to the latest action to the pending action
-     * All subsequent draws are pushed to the pending action pixel data
-     *
-     *
-     */
-    this->pending = &this->actions.back();
-    this->cursor++;
-  } catch (std::exception e) {
-    return false;
-  }
+  this->actions.emplace_back(std::move(action_ptr));
+  this->max = ++this->cursor;
 
   return true;
-}
+};
 
-bool ActionStack::end() {
-
-  // No pending action
-  if (this->pending == NULL) {
-    return false;
-  }
-
-  try {
-    this->pending = NULL;
-  } catch (std::exception e) {
-    return false;
-  }
-
+bool ActionStack::pop(Action *action) {
+  // TODO: implement lol
   return true;
-}
+};
 
-bool ActionStack::undo(Canvas &canvas) {
+bool ActionStack::undo() {
+  if (this->cursor < 0) {
+    return false;
+  }
+
   auto &action = this->actions[this->cursor];
 
   // no action to undo
@@ -67,7 +38,7 @@ bool ActionStack::undo(Canvas &canvas) {
     return false;
   }
 
-  action->undo(canvas);
+  action->undo(this->canvas);
   this->cursor--;
 
   return true;
@@ -77,13 +48,11 @@ std::vector<std::unique_ptr<Action>> *ActionStack::all() {
   return &this->actions;
 }
 
-std::unique_ptr<Action> *ActionStack::get_pending() { return this->pending; }
-
 void DrawAction::execute(Canvas &canvas) {
+
+  // get the active
   Layer *layer = canvas.get_active_layer();
   FrameBuffer &buffer = layer->buffer();
-
-  auto start = this->data.begin();
 
   for (int i = 0; i < this->data.size(); i++) {
     Pixel px = this->data.at(i);
@@ -97,12 +66,29 @@ void DrawAction::undo(Canvas &canvas) {
   Layer *layer = canvas.get_active_layer();
   FrameBuffer &buffer = layer->buffer();
 
-  auto start = this->data.begin();
-
   for (int i = 0; i < this->data.size(); i++) {
     Pixel px = this->data.at(i);
     int pos = px.y * canvas.width + px.x;
 
-    buffer[pos] = { 0, 0, 0, 255 };
+    buffer[pos] = {0, 0, 0, 255};
   }
 }
+
+/**
+ * Temporary, the execute method will eventually receive likely some Context or something
+ * for now I just need a way to differentiate between drawing to the preview buffer and
+ * raw layer
+ */
+void DrawAction::stage(Canvas &canvas) {
+
+  // get the active
+  Layer &layer = canvas.get_preview_buffer();
+  FrameBuffer &buffer = layer.buffer();
+
+  for (int i = 0; i < this->data.size(); i++) {
+    Pixel px = this->data.at(i);
+
+    int pos = px.y * canvas.width + px.x;
+    buffer[pos] = this->rgba;
+  }
+};

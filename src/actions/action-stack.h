@@ -9,6 +9,7 @@ private:
   Canvas &canvas;
   std::vector<std::unique_ptr<Action>> actions;
   int cursor = -1;
+  int max = -1;
 
 public:
   ActionStack(Canvas &canvas);

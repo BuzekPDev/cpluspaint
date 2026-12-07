@@ -23,6 +23,7 @@ public:
 
   void execute(Canvas &canvas);
   void undo(Canvas &canvas);
+  void stage(Canvas &canvas);
 };
 
 #endif
