@@ -10,4 +10,8 @@ run:
 clear:
 	@clear
 
+make install-dependencies:
+	sudo apt install libsdl2-dev
+
+
 .PHONY: build clear run
