@@ -14,6 +14,7 @@ class Layer {
 
         FrameBuffer &buffer();
         bool is_visible();
+        void clear();
 };
 
 #endif
